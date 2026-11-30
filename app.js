@@ -179,6 +179,36 @@ function tegning() {
   const d = new Date(), dato = `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
   svg = TEGNING.tegning(P, G, { titel: meta.titel, tegner: meta.tegner, trae: TRAE[P.TRAE].navn, dato });
   $("sheet").innerHTML = svg.replace('width="420mm" height="297mm"', 'width="100%"');
+  visZoom();
+}
+// ---------- zoom paa tegningen ----------
+const ZOOM = [1, 1.5, 2, 3, 4, 6];
+let zi = 0;
+function visZoom() {
+  const sh = $("sheet"), sv = sh.querySelector("svg"); if (!sv) return;
+  sv.style.width = ZOOM[zi] * 100 + "%";
+  sh.classList.toggle("zoomed", zi > 0);
+  $("zl").textContent = Math.round(ZOOM[zi] * 100) + " %";
+}
+function saetZoom(ny, fx, fy) {
+  ny = Math.max(0, Math.min(ZOOM.length - 1, ny)); if (ny === zi) return;
+  const sh = $("sheet"), r = sh.getBoundingClientRect();
+  const px = fx == null ? sh.clientWidth / 2 : fx - r.left, py = fy == null ? sh.clientHeight / 2 : fy - r.top;
+  const rx = (sh.scrollLeft + px) / sh.scrollWidth, ry = (sh.scrollTop + py) / Math.max(1, sh.scrollHeight);
+  zi = ny; visZoom();
+  sh.scrollLeft = rx * sh.scrollWidth - px; sh.scrollTop = ry * sh.scrollHeight - py;
+}
+$("z_ind").addEventListener("click", () => saetZoom(zi + 1));
+$("z_ud").addEventListener("click", () => saetZoom(zi - 1));
+$("z_fit").addEventListener("click", () => saetZoom(0));
+$("sheet").addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); saetZoom(zi + (e.deltaY < 0 ? 1 : -1), e.clientX, e.clientY); }, { passive: false });
+$("sheet").addEventListener("dblclick", e => saetZoom(zi < ZOOM.length - 1 ? zi + 2 : 0, e.clientX, e.clientY));
+{
+  let drag = null; const sh = $("sheet");
+  sh.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || zi === 0) return; drag = { x: e.clientX, y: e.clientY, l: sh.scrollLeft, t: sh.scrollTop }; sh.classList.add("drag"); sh.setPointerCapture(e.pointerId); });
+  sh.addEventListener("pointermove", e => { if (!drag) return; sh.scrollLeft = drag.l - (e.clientX - drag.x); sh.scrollTop = drag.t - (e.clientY - drag.y); });
+  const slut = () => { drag = null; sh.classList.remove("drag"); };
+  sh.addEventListener("pointerup", slut); sh.addEventListener("pointercancel", slut);
 }
 
 // ---------- kopier ----------

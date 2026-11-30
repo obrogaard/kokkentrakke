@@ -87,7 +87,13 @@ details>summary::after{content:"+";font:700 24px/1 var(--body);color:var(--mut);
 details[open]>summary::after{content:"–"}
 details[open]>summary{margin-bottom:12px}
 .sheet{background:#fff;border-radius:18px;border:1.5px solid var(--line);overflow:hidden}
-.sheet svg{display:block;width:100%;height:auto}
+.sheet svg{display:block;width:100%;height:auto;max-width:none}
+.sheet.zoomed{height:min(75vh,760px);overflow:auto;cursor:grab;touch-action:pan-x pan-y}
+.sheet.drag{cursor:grabbing;user-select:none}
+.zbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.zbar #z_ud,.zbar #z_ind{width:44px;justify-content:center;padding:0;font-size:22px}
+.zbar #zl{min-width:4.2em;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+@media(hover:none){.zhint{display:none}}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) 7.5em 3.4em;gap:8px;align-items:center;min-height:44px}
 .prow span{font-size:14px;color:var(--mut)}
 .prow label{font-size:15px}
@@ -136,6 +142,7 @@ footer .wrap{border-top:1px solid var(--line);padding-top:18px;display:flex;flex
 </section>
 <section id="v_tegning" hidden>
 <details class="card fold" id="k_teg" open><summary>Arbejdstegning (A3)</summary>
+<div class="zbar"><button id="z_ud" aria-label="Zoom ud">−</button><span id="zl">100 %</span><button id="z_ind" aria-label="Zoom ind">+</button><button id="z_fit">Hele arket</button><span class="note zhint">Ctrl + musehjul for at zoome · træk for at flytte</span></div>
 <div class="sheet" id="sheet"></div>
 <div class="ctl">
 <button id="dl_pdf" class="pri" data-lbl="Hent PDF (A3)"></button>
