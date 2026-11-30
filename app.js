@@ -54,19 +54,19 @@ const sc = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(35, 1, 0.01, 50);
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 r.setPixelRatio(Math.min(devicePixelRatio, 2)); fig.appendChild(r.domElement);
-sc.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 0.7));
+sc.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 0.85));
 const dl = new THREE.DirectionalLight(0xffffff, 0.75); dl.position.set(2, 3, 3); sc.add(dl);
 const dl2 = new THREE.DirectionalLight(0xffffff, 0.3); dl2.position.set(-2, 1, -1); sc.add(dl2);
 const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; root.scale.set(0.001, -0.001, 0.001); sc.add(root);
-const mV = new THREE.MeshLambertMaterial({ color: 0x7a5234, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide });
+const mV = new THREE.MeshLambertMaterial({ color: 0x7a5234, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide });
 const mT = new THREE.MeshLambertMaterial({ color: 0xd2ab78, side: THREE.DoubleSide });
 const mA = new THREE.MeshLambertMaterial({ color: 0xe8641c, side: THREE.DoubleSide });
 const mS = new THREE.MeshStandardMaterial({ color: 0xb9bec5, metalness: 0.6, roughness: 0.35 });
 const mR = new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.6 });
 const mK = new THREE.MeshStandardMaterial({ color: 0xc8cacc, roughness: 0.5 });
 const lm = new THREE.LineBasicMaterial({ color: 0x2a1d12 });
-const fl = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ color: 0x8a7a66, transparent: true, opacity: 0.16 })); fl.rotation.x = -Math.PI / 2; sc.add(fl);
-const wl = new THREE.Mesh(new THREE.PlaneGeometry(3, 4), new THREE.MeshBasicMaterial({ color: 0x8a7a66, transparent: true, opacity: 0.1, side: THREE.DoubleSide })); sc.add(wl);
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ color: 0xF3ECE2, transparent: true, opacity: 0.10 })); fl.rotation.x = -Math.PI / 2; sc.add(fl);
+const wl = new THREE.Mesh(new THREE.PlaneGeometry(3, 4), new THREE.MeshBasicMaterial({ color: 0xF3ECE2, transparent: true, opacity: 0.06, side: THREE.DoubleSide })); sc.add(wl);
 const oc = new THREE.OrbitControls(cam, r.domElement); oc.enableDamping = true;
 function size() { const w = fig.clientWidth, h = fig.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 const ro = new ResizeObserver(size); ro.observe(fig); size();
@@ -185,27 +185,36 @@ function kopier(txt, el) { try { navigator.clipboard.writeText(txt).then(() => {
 for (const b of document.querySelectorAll("[data-lbl]")) b.textContent = b.dataset.lbl;
 $("cp_stk").addEventListener("click", e => kopier(["Pos\tEmne\tAntal\tFærdigmål (mm)\tMateriale\tm³\tPris"].concat(rows.map(x => [x.pos, x.navn, x.ant, x.mal, x.mat, x.m3 ? x.m3.toFixed(4).replace(".", ",") : "", Math.round(x.pris)].join("\t"))).join("\n"), e.currentTarget));
 $("cp_svg").addEventListener("click", e => kopier(svg, e.currentTarget));
+function besked(tekst, url, navn) {
+  const n = $("dlnote"); n.textContent = tekst;
+  if (url) { n.append(" "); const a = document.createElement("a"); a.href = url; a.download = navn; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Åbn " + navn; n.append(a); }
+  n.hidden = false;
+}
 function hent(navn, blob) {
-  try { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = navn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-  catch (e) { $("dlnote").hidden = false; }
+  try {
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = navn; document.body.appendChild(a); a.click(); a.remove();
+    besked("Filen er hentet. Kom den ikke frem?", url, navn);
+  } catch (e) { besked("Kunne ikke hente filen: " + e.message); }
 }
 const filnavn = ext => `koekkenstige_${TRAE[P.TRAE].navn.toLowerCase()}_${P.H}.${ext}`;
 const csv = () => "\ufeff" + ["Pos;Emne;Antal;Færdigmål (mm);Materiale;m³;Pris (kr)"].concat(rows.map(x => [x.pos, x.navn, x.ant, x.mal, x.mat, x.m3 ? x.m3.toFixed(4).replace(".", ",") : "", Math.round(x.pris)].join(";"))).join("\r\n");
 $("dl_csv").addEventListener("click", () => hent(filnavn("csv"), new Blob([csv()], { type: "text/csv;charset=utf-8" })));
 $("dl_svg").addEventListener("click", () => hent(filnavn("svg"), new Blob([svg], { type: "image/svg+xml" })));
-$("pr_teg").addEventListener("click", () => { try { window.print(); } catch (e) { $("dlnote").hidden = false; } });
+$("pr_teg").addEventListener("click", () => { try { window.print(); } catch (e) { besked("Print virker ikke her. Hent PDF'en og print den."); } });
 function lib(src) { return new Promise((ok, fejl) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fejl; document.head.appendChild(s); }); }
 $("dl_pdf").addEventListener("click", async e => {
   const b = e.currentTarget; b.textContent = "Laver PDF…";
   try {
-    if (!window.jspdf) await lib(window.LIB_JSPDF || "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
-    if (!window.svg2pdf) await lib(window.LIB_SVG2PDF || "https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js");
+    if (!window.jspdf) await lib("lib/jspdf.umd.min.js");
+    if (!window.svg2pdf) await lib("lib/svg2pdf.umd.min.js");
     const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "mm", format: "a3" });
     const el = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
     const box = document.createElement("div"); box.style.cssText = "position:absolute;left:-99999px;top:0;width:420px"; box.appendChild(document.importNode(el, true)); document.body.appendChild(box);
     await doc.svg(box.firstChild, { x: 0, y: 0, width: 420, height: 297 });
-    box.remove(); doc.save(filnavn("pdf"));
-  } catch (err) { $("dlnote").hidden = false; }
+    box.remove();
+    hent(filnavn("pdf"), doc.output("blob"));
+  } catch (err) { besked("Kunne ikke lave PDF'en (" + (err && err.message || err) + ")."); }
   b.textContent = b.dataset.lbl;
 });
 $("cp_mal").addEventListener("click", e => kopier(JSON.stringify({ P, calc, meta }), e.currentTarget));
@@ -220,14 +229,14 @@ function show() {
 }
 addEventListener("hashchange", show); show();
 
-$("gb").addEventListener("click", () => { const on = $("gb").getAttribute("aria-pressed") !== "true"; mV.opacity = on ? 0.28 : 1; mV.depthWrite = !on; $("gb").setAttribute("aria-pressed", on); });
+$("gb").addEventListener("click", () => { const on = $("gb").getAttribute("aria-pressed") !== "true"; mV.opacity = on ? 0.4 : 1; mV.depthWrite = !on; $("gb").setAttribute("aria-pressed", on); });
 $("zb").addEventListener("click", zoomTap); $("tb").addEventListener("click", zoomTop); $("rb").addEventListener("click", hel);
 
 let first = true;
 function update() {
   solve(P, calc); syncInputs(); G = geom(P);
   build3d(); resultat(); stykliste(); tegning();
-  if (first) { zoomTap(); first = false; }
+  if (first) { hel(); first = false; }
   try { localStorage.setItem("stige6", JSON.stringify({ P, PR, meta, calc })); } catch (e) {}
 }
 syncPriser(); update();

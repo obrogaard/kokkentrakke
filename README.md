@@ -35,6 +35,8 @@ Der er ingen server-del. Alt bliver regnet ud i browseren.
 2. Læg `index.html`, `app.js`, `geom.js`, `draw.js` og mappen `lib` i den, fx med FileZilla.
 3. Siden ligger så på `https://fusiontech.dk/koekkenstige/`.
 
+Siden bruger ingen scripts fra andre sider og ingen scripts skrevet direkte i HTML, så den virker med fusiontech.dk's sikkerhedsregel (CSP: `script-src 'self'`). Skrifttyperne hentes fra `../fonts/` på fusiontech.dk.
+
 Den kan også køre direkte fra GitHub Pages: Settings → Pages → Deploy from branch → `main` / root.
 
 ## Ret standardværdier
