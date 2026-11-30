@@ -35,6 +35,7 @@ function syncInputs() {
   for (const b of document.querySelectorAll("#seg button")) b.setAttribute("aria-pressed", b.dataset.k === calc);
   for (const b of document.querySelectorAll("#topseg button")) b.setAttribute("aria-pressed", b.dataset.t === P.TOP);
   for (const b of document.querySelectorAll("#trae button")) b.setAttribute("aria-pressed", b.dataset.w === P.TRAE);
+  $("s_trae").textContent = TRAE[P.TRAE].navn;
   $("tda").setAttribute("aria-pressed", P.TDauto); $("tda").textContent = P.TDauto ? "Auto: passer i vangen" : "Manuel";
 }
 for (const [k] of all) {
@@ -223,11 +224,23 @@ $("cp_mal").addEventListener("click", e => kopier(JSON.stringify({ P, calc, meta
 const VIEWS = ["model", "tegning", "stykliste"];
 function show() {
   const h = (location.hash || "").slice(1), v = VIEWS.includes(h) ? h : "model";
+  document.body.dataset.view = v;
   for (const id of VIEWS) { $("v_" + id).hidden = id !== v; }
   for (const a of document.querySelectorAll(".tabs a")) a.setAttribute("aria-current", a.getAttribute("href") === "#" + v ? "page" : "false");
   if (v === "model") requestAnimationFrame(size);
 }
 addEventListener("hashchange", show); show();
+// klap-kort: husk hvilke der er aabne
+let fold = {};
+try { fold = JSON.parse(localStorage.getItem("stige_fold") || "{}"); } catch (e) {}
+for (const d of document.querySelectorAll("details.fold")) {
+  if (d.id in fold) d.open = !!fold[d.id];
+  d.addEventListener("toggle", () => {
+    fold[d.id] = d.open;
+    try { localStorage.setItem("stige_fold", JSON.stringify(fold)); } catch (e) {}
+    if (d.id === "k_3d" && d.open) requestAnimationFrame(size);
+  });
+}
 
 $("gb").addEventListener("click", () => { const on = $("gb").getAttribute("aria-pressed") !== "true"; mV.opacity = on ? 0.4 : 1; mV.depthWrite = !on; $("gb").setAttribute("aria-pressed", on); });
 $("zb").addEventListener("click", zoomTap); $("tb").addEventListener("click", zoomTop); $("rb").addEventListener("click", hel);
