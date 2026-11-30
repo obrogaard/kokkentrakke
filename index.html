@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Køkkenstige-generator · FusionTech.dk</title>
+<meta name="description" content="Gratis generator til køkkenstiger: indtast mål og træsort, og få 3D-model, A3-arbejdstegning, stykliste og pris.">
+<meta property="og:title" content="Køkkenstige-generator · FusionTech.dk">
+<meta property="og:description" content="Indtast mål og træsort, og få 3D-model, arbejdstegning og stykliste.">
+<meta name="author" content="Ole Brogaard">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rolig værkstedstegning, kort og direkte
+   IDEA: et arbejdsbord med emnet, tegningen og styklisten lagt frem
+   PICTURE: stor 3D-visning, A3-tegning og stykliste der følger målene
+   COLOUR: lys asketræ-grund, træets egen farve, signalorange til tappene
+   TYPE: Hanken Grotesk; LAYOUT: faner øverst, visning til venstre, mål til højre */
+:root{color-scheme:light dark;--bg:light-dark(#f4efe6,#1b1712);--ink:light-dark(#2a2118,#efe6d8);--mut:light-dark(#6d5f4e,#b3a48f);--card:light-dark(#fffaf2,#241f19);--line:light-dark(#dccfbb,#3a3128);--acc:#e8641c;--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#2f6b2f,#8fd18f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,32px) max(4vw,14px);max-width:1280px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;font-weight:600;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 12px;max-width:70ch}
+.tabs{display:flex;gap:6px;margin:0 0 14px;overflow-x:auto}
+.tabs a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-weight:600}
+.tabs a[aria-current=page]{border-color:var(--acc);color:var(--acc)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;height:min(72vh,640px);min-height:380px;border-radius:14px;background:var(--card);border:1px solid var(--line);overflow:hidden;touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mut);pointer-events:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.c h2{font-size:16px;margin:0 0 10px;font-weight:600}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;min-height:44px}
+.row label,.row span{font-size:15px}
+input[type=number],input[type=text]{font:inherit;font-size:16px;width:100%;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row input[type=number],.prow input{text-align:right}
+.row input[readonly]{border-style:dashed;color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.seg button{flex:1 1 auto;padding:0 8px;font-size:14px}
+.note{font-size:13px;color:var(--mut);margin:2px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px 6px 6px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mut)}
+#res td:last-child,#sum td:last-child,#stk td:nth-child(3),#stk td:nth-child(6),#stk td:nth-child(7),#stk th:nth-child(3),#stk th:nth-child(6),#stk th:nth-child(7){text-align:right;white-space:nowrap}
+#res tr:first-child td{border-top:0}
+#res td[colspan]{white-space:normal;text-align:left}
+.tot td{font-weight:600}
+.bad{color:var(--bad)}.good{color:var(--ok)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.sheet{background:#fff;border-radius:6px;border:1px solid var(--line);overflow:hidden}
+.sheet svg{display:block;width:100%;height:auto}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 7em 3.2em;gap:8px;align-items:center;min-height:44px}
+.prow span{font-size:14px;color:var(--mut)}
+.big{font-size:clamp(28px,4vw,40px);font-weight:600;line-height:1.1;margin:2px 0 6px}
+.scroll{overflow-x:auto}
+.home{display:inline-flex;align-items:center;min-height:44px;color:var(--mut);text-decoration:none;font-size:15px}
+.home::before{content:"← "}
+@media print{@page{size:A3 landscape;margin:0}body{background:#fff}body *{visibility:hidden}#sheet,#sheet *{visibility:visible}#sheet{position:fixed;inset:0;border:0;border-radius:0}#sheet svg{width:420mm;height:297mm}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut)}}
+</style>
+</head>
+<body>
+<div class="band">
+<a class="home" href="https://fusiontech.dk/">FusionTech.dk</a>
+<h1>Køkkenstige-generator</h1>
+<p class="sub">Halvrunde trin med vinkelret kapsnit. Hele trinenden går ind i en skrå, aflang lomme i vangen, så al den skrå bearbejdning ligger på vangerne. Ret målene, så følger 3D-model, arbejdstegning og stykliste med.</p>
+<nav class="tabs" aria-label="Visning"><a href="#model">3D-model</a><a href="#tegning">Arbejdstegning</a><a href="#stykliste">Stykliste og pris</a></nav>
+<div class="wrap">
+<div>
+<section id="v_model">
+<div class="fig" id="fig"><div class="tip">Træk for at dreje, knib for at zoome</div></div>
+<div class="ctl">
+<button id="gb" aria-pressed="true">Gennemsigtige vanger</button>
+<button id="zb">Zoom på lomme</button>
+<button id="tb">Zoom på top</button>
+<button id="rb">Hele stigen</button>
+</div>
+</section>
+<section id="v_tegning" hidden>
+<div class="sheet" id="sheet"></div>
+<div class="ctl">
+<button id="dl_pdf" data-lbl="Hent PDF (A3)"></button>
+<button id="pr_teg" data-lbl="Print"></button>
+<button id="dl_svg" data-lbl="Hent SVG"></button>
+<button id="cp_svg" data-lbl="Kopier SVG"></button>
+</div>
+<p class="note" id="dlnote" hidden>Download og print er slået fra her. Det virker, når siden ligger på din egen hjemmeside.</p>
+</section>
+<section id="v_stykliste" hidden>
+<div class="c">
+<h2>Stykliste</h2>
+<div class="scroll"><table id="stk" class="stack"></table></div>
+<div class="ctl"><button id="dl_csv" data-lbl="Hent stykliste (CSV)"></button><button id="cp_stk" data-lbl="Kopier stykliste"></button></div>
+</div>
+<div class="c">
+<h2>Pris</h2>
+<div class="big" id="bigtot"></div>
+<table id="sum"></table>
+</div>
+</section>
+</div>
+<div>
+<div class="c"><h2>Træsort</h2><div class="seg" id="trae"></div></div>
+<div class="c"><h2>Form</h2>
+<div class="note" style="margin-bottom:4px">Regn ud:</div>
+<div class="seg" id="seg"><button data-k="A">Vinkel</button><button data-k="T">Top</button><button data-k="B">Bund</button></div>
+<div id="form"></div>
+<div class="note" style="margin:10px 0 4px">Top:</div>
+<div class="seg" id="topseg"><button data-t="rul">Rullevogn (Kirchner)</button><button data-t="krog">Krog (Häfele)</button></div>
+</div>
+<div class="c"><h2>Resultat</h2><table id="res"></table></div>
+<div class="c"><details><summary>Trin, vanger og tap</summary><div id="more"></div></details></div>
+<div class="c"><details><summary>Priser</summary><p class="note">Træpriserne er eksempler. Ret dem til dine egne. Beslag står til 0 kr, til du skriver en pris.</p><div id="priser"></div></details></div>
+<div class="c"><details><summary>Tegningshoved</summary>
+<div class="prow" style="grid-template-columns:6em minmax(0,1fr)"><label for="m_titel">Titel</label><input type="text" id="m_titel" maxlength="60"></div>
+<div class="prow" style="grid-template-columns:6em minmax(0,1fr)"><label for="m_tegner">Tegnet af</label><input type="text" id="m_tegner" maxlength="60"></div>
+</details></div>
+<div class="c"><button id="cp_mal" data-lbl="Kopier mål til Claude" style="width:100%"></button></div>
+</div>
+</div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>window.LIB_JSPDF="lib/jspdf.umd.min.js";window.LIB_SVG2PDF="lib/svg2pdf.umd.min.js";</script>
+<script src="geom.js"></script>
+<script src="draw.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
